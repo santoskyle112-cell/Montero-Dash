@@ -66,7 +66,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         val engine = tts ?: return
         if (status == TextToSpeech.SUCCESS) {
-            engine.language = Locale.US
+            engine.setLanguage(Locale.US)
             engine.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
