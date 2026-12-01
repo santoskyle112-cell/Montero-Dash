@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Montero Dash</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ FULL DASHBOARD (landscape, designed at 1280×800 and scaled to fit) ============ -->
+<div id="stage" class="gridbg">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">MS</div>
+      <div>
+        <div class="brand-name" id="carName">MONTERO SPORT</div>
+        <div class="brand-sub" id="carSub">2.4 DI-D · 2016</div>
+      </div>
+    </div>
+    <div class="chips">
+      <button type="button" class="chip" id="chipObd"><span class="dot" id="obdDot"></span><span id="obdText">NOT CONNECTED</span></button>
+      <button type="button" class="chip" id="chipCodes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="codesIcon"><path d="M5 12l5 5L20 7"></path></svg><span id="codesText">CODES —</span></button>
+      <span class="chip warn hidden" id="chipDemo">DEMO</span>
+    </div>
+    <div class="top-right">
+      <button type="button" class="chip" id="btnView" aria-label="Switch between gauges and 3D car view">CAR VIEW</button>
+      <button type="button" class="chip" id="btnTheme" aria-label="Change theme">DARK</button>
+      <button type="button" class="chip icon" id="btnSettings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+      </button>
+      <div class="clock">
+        <div class="clock-time" id="clock">--:--</div>
+        <div class="clock-date" id="date"></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="body">
+    <div class="col side" id="leftPods"></div>
+
+    <div class="col center">
+      <div class="alert hidden" id="alertBox" role="alert">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+        <div class="alert-text">
+          <div class="alert-title" id="alertTitle"></div>
+          <div class="alert-sub" id="alertSub"></div>
+        </div>
+        <button type="button" class="btn-outline" id="alertDismiss">Dismiss</button>
+      </div>
+
+      <!-- Gauge view -->
+      <div id="ringView" class="view">
+        <div class="ring" id="ring">
+          <div class="ring-halo"></div>
+          <div class="ring-line l1"></div>
+          <div class="ring-line l2"></div>
+          <div id="ringSegs"></div>
+          <div id="ringTicks"></div>
+          <div class="ring-center">
+            <div class="label-sm">SPEED</div>
+            <div class="speed" id="speed">0</div>
+            <div class="kmh">KM/H</div>
+            <div class="rpm-box"><span class="rpm" id="rpm">0</span><span class="label-xs">RPM</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D car view -->
+      <div id="carView" class="view hidden">
+        <div class="speed-row">
+          <div class="speed-side right"><div class="rpm" id="rpm2">0</div><div class="label-xs">RPM</div></div>
+          <div class="speed big" id="speed2">0</div>
+          <div class="speed-side"><div class="kmh">KM/H</div><div class="label-xs" id="driveState">PARKED</div></div>
+        </div>
+        <div class="rpm-bar">
+          <div class="rpm-segs" id="rpmBar"></div>
+          <div class="rpm-ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="red">5</span></div>
+        </div>
+        <div class="scene">
+          <canvas id="car3d" aria-label="3D view of your Montero Sport with Chloe chasing it"></canvas>
+          <div class="scene-chips">
+            <div class="mini"><span class="label-xs">ENGINE</span><span class="mini-v" id="sceneCoolant">— °C</span></div>
+            <div class="mini"><span class="label-xs">ROLL</span><span class="mini-v" id="sceneRoll">—</span></div>
+            <div class="mini"><span class="label-xs">PITCH</span><span class="mini-v" id="scenePitch">—</span></div>
+          </div>
+          <div class="gforce">
+            <span class="label-xs">G-FORCE</span>
+            <div class="g-circle"><div class="g-inner"></div><div class="g-h"></div><div class="g-v"></div><div class="g-dot" id="gDot"></div></div>
+            <span class="mini-v" id="gText">0.00 g</span>
+          </div>
+          <div class="scene-btns">
+            <button type="button" class="chip" id="btnReplay">360° VIEW</button>
+            <button type="button" class="chip hidden" id="btnDogDemo">DOG DEMO</button>
+          </div>
+          <div class="no3d hidden" id="no3d">3D view is off or not supported on this screen. Turn it on in Settings.</div>
+        </div>
+      </div>
+
+      <div class="meters" id="meters"></div>
+    </div>
+
+    <div class="col side">
+      <div class="card hud grow2">
+        <div class="card-head"><span class="label">TRIP A</span><button type="button" class="btn-small" id="tripReset">RESET</button></div>
+        <div class="big-v"><span id="tripKm">0.0</span><span class="unit"> km</span></div>
+        <div class="trip-grid">
+          <div><div class="label-xs">TIME</div><div class="mid-v" id="tripTime">0:00</div></div>
+          <div><div class="label-xs">AVG</div><div class="mid-v"><span id="tripAvg">0</span><span class="unit-s"> km/h</span></div></div>
+          <div><div class="label-xs">TOP</div><div class="mid-v"><span id="tripTop">0</span><span class="unit-s"> km/h</span></div></div>
+        </div>
+      </div>
+      <div class="card hud grow1">
+        <div class="card-head"><span class="label">MORE READINGS</span></div>
+        <div class="extras" id="extras"><div class="muted">Waiting for data…</div></div>
+      </div>
+      <div class="card hud grow1">
+        <div class="card-head"><span class="label">NEXT OIL CHANGE</span><span class="status" id="oilStatus">OK</span></div>
+        <div class="mid-v big2"><span id="oilLeft">5,000</span><span class="unit-s"> km left</span></div>
+        <div class="bar"><div class="bar-fill" id="oilBar"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="bottom">
+    <div class="card hud media">
+      <div class="media-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>
+      <div class="media-text"><div class="media-title">Music</div><div class="label-xs">Controls your music app</div></div>
+      <button type="button" class="icon-btn" data-media="prev" aria-label="Previous track"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5l-9 7 9 7z"></path><path d="M6 5v14"></path></svg></button>
+      <button type="button" class="play-btn" data-media="play" aria-label="Play or pause"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
+      <button type="button" class="icon-btn" data-media="next" aria-label="Next track"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7z"></path><path d="M18 5v14"></path></svg></button>
+    </div>
+    <button type="button" class="card hud app-btn" data-app="com.waze"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"></path></svg>WAZE</button>
+    <button type="button" class="card hud app-btn" data-app="com.google.android.apps.maps"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>MAPS</button>
+    <button type="button" class="card hud app-btn" data-app="com.spotify.music"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M7.5 9.5c3-1 6.5-.7 9 .8"></path><path d="M8 12.6c2.5-.7 5.2-.4 7.3.8"></path><path d="M8.6 15.4c1.9-.5 3.9-.3 5.5.6"></path></svg>SPOTIFY</button>
+  </footer>
+</div>
+
+<!-- ============ COMPACT DASHBOARD (split-screen / narrow window) ============ -->
+<div id="compact" class="gridbg hidden">
+  <div class="c-top">
+    <button type="button" class="chip" id="cChipObd"><span class="dot" id="cObdDot"></span><span id="cObdText">—</span></button>
+    <div class="clock-time" id="cClock">--:--</div>
+  </div>
+  <div class="alert c-alert hidden" id="cAlert" role="alert"><div class="alert-title" id="cAlertTitle"></div></div>
+  <div class="c-speed"><div class="speed" id="cSpeed">0</div><div class="kmh">KM/H</div></div>
+  <div class="c-rpm"><div class="rpm-segs" id="cRpmBar"></div><div class="c-rpm-v"><span class="rpm" id="cRpm">0</span> <span class="label-xs">RPM</span></div></div>
+  <div class="c-grid" id="cGrid"></div>
+  <button type="button" class="chip c-codes" id="cChipCodes"><span id="cCodesText">CODES —</span></button>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="overlay hidden" id="codesOverlay">
+  <div class="sheet">
+    <div class="sheet-head"><h2>Check-engine codes</h2><button type="button" class="btn-outline" data-close="codesOverlay">Close</button></div>
+    <div id="codesList" class="codes-list"></div>
+    <div class="sheet-foot">
+      <button type="button" class="btn-primary" id="codesScan">Scan again</button>
+      <span class="muted">Read-only: this app never clears codes or changes anything in your car.</span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="settingsOverlay">
+  <div class="sheet wide">
+    <div class="sheet-head"><h2>Settings</h2><button type="button" class="btn-outline" data-close="settingsOverlay">Close</button></div>
+    <div class="settings-grid">
+      <div class="set-col">
+        <h3>Connection</h3>
+        <label class="radio"><input type="radio" name="conn" value="demo"> Demo mode (no adapter)</label>
+        <label class="radio"><input type="radio" name="conn" value="bt"> Bluetooth adapter</label>
+        <select id="btDevice" aria-label="Bluetooth adapter"></select>
+        <button type="button" class="btn-small" id="btRefresh">Refresh list</button>
+        <label class="radio"><input type="radio" name="conn" value="wifi"> Wi-Fi adapter</label>
+        <input type="text" id="wifiHost" value="192.168.0.10:35000" aria-label="Wi-Fi adapter address">
+        <div class="muted small" id="connInfo"></div>
+        <h3>Alerts</h3>
+        <label class="row">Coolant warning at <input type="number" id="setCoolant" min="90" max="120"> °C</label>
+        <label class="row">Low battery below <input type="number" id="setVolt" min="10" max="13" step="0.1"> V</label>
+        <label class="row">Overspeed warning <input type="number" id="setOverspeed" min="0" max="200"> km/h <span class="muted small">(0 = off)</span></label>
+        <label class="row"><input type="checkbox" id="setVoice"> Speak warnings out loud</label>
+      </div>
+      <div class="set-col">
+        <h3>Look</h3>
+        <label class="row">Theme <select id="setTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Auto (light 6am–6pm)</option></select></label>
+        <div class="row">Accent
+          <span class="swatches" id="accentSwatches"></span>
+        </div>
+        <div class="row">Car color
+          <span class="swatches" id="bodySwatches"></span>
+        </div>
+        <label class="row"><input type="checkbox" id="set3d"> 3D car view (turn off on slow head units)</label>
+        <label class="row"><input type="checkbox" id="setDog"> Chloe chases the car</label>
+        <label class="row">Car name <input type="text" id="setCarName"></label>
+        <label class="row">Subtitle <input type="text" id="setCarSub"></label>
+        <h3>Oil change</h3>
+        <label class="row">Interval <input type="number" id="setOilInterval" min="1000" max="20000" step="500"> km</label>
+        <button type="button" class="btn-small" id="oilResetBtn">I just changed the oil</button>
+        <h3>Tilt</h3>
+        <button type="button" class="btn-small" id="levelBtn">Set level now (park on flat ground)</button>
+        <div class="muted small" id="aboutText"></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn-primary" id="saveSettings">Save &amp; connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="three.min.js"></script>
+<script src="obd.js"></script>
+<script src="car3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
