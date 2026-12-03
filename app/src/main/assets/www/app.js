@@ -290,10 +290,46 @@
     if (A) A.setPollList(JSON.stringify(list));
   }
 
+  // Let the vLinker sleep: stop retrying after a few failures, and hang up when the car is switched off.
+  var sleep = { errors: 0, paused: false, reason: '', lastEcuOk: 0 };
+  function pauseConnection(reason) {
+    if (!A || sleep.paused) return;
+    sleep.paused = true;
+    sleep.reason = reason;
+    try { A.setPollList('[]'); } catch (e) { /* ignore */ }
+    try { A.send('ATLP'); } catch (e) { /* ignore */ }      // ask the adapter to go to low-power mode
+    setTimeout(function () { if (sleep.paused) A.disconnect(); }, 1500);
+    conn.state = 'paused';
+    updateConnUi();
+  }
+  function resumeConnection() {
+    if (!sleep.paused) return;
+    sleep.paused = false;
+    sleep.errors = 0;
+    startConnection();
+  }
+  setInterval(function () {
+    if (demo.on || sleep.paused || conn.state !== 'connected') return;
+    if (sleep.lastEcuOk && Date.now() - sleep.lastEcuOk > 45000) {
+      pauseConnection('car-off');
+      toast('Car is off, so the adapter can sleep now. Tap the status chip to reconnect.', 6000);
+    }
+  }, 5000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && sleep.paused) resumeConnection();
+  });
+
   window.onObdStatus = function (state, detail) {
+    if (sleep.paused && state !== 'connected') { updateConnUi(); return; }
     conn.state = state;
     conn.detail = detail || '';
+    if (state === 'error') {
+      sleep.errors++;
+      if (sleep.errors >= 5) { pauseConnection('no-adapter'); return; }
+    }
     if (state === 'connected') {
+      sleep.errors = 0;
+      sleep.lastEcuOk = Date.now();
       buildPollList();
       scanCodes();
       toast('Connected to your car' + (adapterName ? ' (' + adapterName + ')' : ''));
@@ -339,7 +375,10 @@
       return;
     }
     var d = OBD.decode(cmd, resp);
-    if (d) setLive(d.key, d.value);
+    if (d) {
+      setLive(d.key, d.value);
+      if (cmd !== 'ATRV') sleep.lastEcuOk = Date.now();
+    }
   };
   codes.announced = [];
 
@@ -364,6 +403,9 @@
   }
 
   function startConnection() {
+    sleep.paused = false;
+    sleep.errors = 0;
+    sleep.lastEcuOk = 0;
     demo.on = S.conn === 'demo';
     $('chipDemo').classList.toggle('hidden', !demo.on);
     $('btnDogDemo').classList.toggle('hidden', !demo.on);
@@ -380,6 +422,8 @@
     } else if (S.conn === 'wifi') {
       A.connect('wifi:' + (S.wifi || '192.168.0.10:35000'));
     }
+    conn.state = 'connecting';
+    updateConnUi();
   }
 
   function updateConnUi() {
@@ -387,7 +431,8 @@
     if (demo.on) { dotCls += ' busy'; txt = 'DEMO DATA'; }
     else if (conn.state === 'connected') { dotCls += ' ok'; txt = 'OBD LINKED'; }
     else if (conn.state === 'connecting') { dotCls += ' busy'; txt = 'CONNECTING…'; }
-    else if (conn.state === 'error') { dotCls += ' bad'; txt = 'RETRYING…'; }
+    else if (sleep.paused) { txt = sleep.reason === 'car-off' ? 'CAR OFF · TAP TO CONNECT' : 'TAP TO CONNECT'; }
+    else if (conn.state === 'error') { dotCls += ' bad'; txt = 'RETRYING… (' + sleep.errors + '/5)'; }
     $('obdDot').className = dotCls; $('cObdDot').className = dotCls;
     setText('obdText', txt); setText('cObdText', txt);
   }
@@ -810,8 +855,8 @@
   function on(id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); }
   function wire() {
     on('btnSettings', openSettings);
-    on('chipObd', openSettings);
-    on('cChipObd', openSettings);
+    on('chipObd', function () { if (sleep.paused) { resumeConnection(); toast('Reconnecting…'); } else openSettings(); });
+    on('cChipObd', function () { if (sleep.paused) { resumeConnection(); toast('Reconnecting…'); } else openSettings(); });
     on('saveSettings', saveSettings);
     on('btRefresh', refreshDevices);
     on('chipCodes', function () { renderCodes(); $('codesOverlay').classList.remove('hidden'); });
