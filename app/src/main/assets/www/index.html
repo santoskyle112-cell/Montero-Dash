@@ -81,8 +81,8 @@
           <canvas id="car3d" aria-label="3D view of your Montero Sport with Chloe chasing it"></canvas>
           <div class="scene-chips">
             <div class="mini"><span class="label-xs">ENGINE</span><span class="mini-v" id="sceneCoolant">— °C</span></div>
-            <div class="mini"><span class="label-xs">ROLL</span><span class="mini-v" id="sceneRoll">—</span></div>
-            <div class="mini"><span class="label-xs">PITCH</span><span class="mini-v" id="scenePitch">—</span></div>
+            <div class="mini" id="miniRoll"><span class="label-xs">ROLL</span><span class="mini-v" id="sceneRoll">—</span></div>
+            <div class="mini" id="miniPitch"><span class="label-xs">PITCH</span><span class="mini-v" id="scenePitch">—</span></div>
           </div>
           <div class="gforce">
             <span class="label-xs">G-FORCE</span>
@@ -197,6 +197,7 @@
         <label class="row">Interval <input type="number" id="setOilInterval" min="1000" max="20000" step="500"> km</label>
         <button type="button" class="btn-small" id="oilResetBtn">I just changed the oil</button>
         <h3>Tilt</h3>
+        <label class="row"><input type="checkbox" id="setTilt"> Show tilt (roll / pitch) in car view</label>
         <button type="button" class="btn-small" id="levelBtn">Set level now (park on flat ground)</button>
         <div class="muted small" id="aboutText"></div>
       </div>

@@ -10,7 +10,7 @@
     conn: 'demo', btAddress: '', btName: '', wifi: '192.168.0.10:35000',
     theme: 'dark', accent: '#3BE0FF', body: '#70767D',
     coolantMax: 105, voltMin: 12.0, overspeed: 0, voice: true,
-    show3d: true, dog: true, view: 'ring',
+    show3d: true, dog: true, view: 'ring', tilt: true,
     carName: 'MONTERO SPORT', carSub: '2.4 DI-D · 2016',
     oilInterval: 5000, oilLeft: 5000,
     level: { roll: 0, pitch: 0, set: false }
@@ -585,6 +585,11 @@
 
   // ------------------------------------------------------------------ tilt + G from the tablet's sensors
   var grav = null;
+  function wrapAngle(a) {
+    while (a > 180) a -= 360;
+    while (a < -180) a += 360;
+    return a;
+  }
   window.addEventListener('devicemotion', function (e) {
     var g = e.accelerationIncludingGravity;
     if (!g || g.x === null) return;
@@ -597,10 +602,18 @@
     grav.x += (sx - grav.x) * 0.08; grav.y += (sy - grav.y) * 0.08; grav.z += (sz - grav.z) * 0.08;
     motion.rawRoll = Math.atan2(grav.x, grav.y) * 180 / Math.PI;
     motion.rawPitch = Math.atan2(grav.z, grav.y) * 180 / Math.PI;
+    motion.samples = (motion.samples || 0) + 1;
+    // First time: treat however the tablet is mounted as "level" (fixes the 180° reading).
+    if (!S.level.set && motion.samples === 60) {
+      S.level = { roll: motion.rawRoll, pitch: motion.rawPitch, set: true };
+      save('md.settings', S);
+    }
     if (!demo.on) {
       motion.has = true;
-      motion.roll = motion.rawRoll - (S.level.set ? S.level.roll : 0);
-      motion.pitch = motion.rawPitch - (S.level.set ? S.level.pitch : 0);
+      var lv = S.level.set ? S.level : { roll: motion.rawRoll, pitch: motion.rawPitch };
+      // Mounted upside-down relative to the screen (level near 180°): left/right and up/down swap.
+      motion.roll = wrapAngle(motion.rawRoll - lv.roll) * (Math.abs(lv.roll) > 90 ? -1 : 1);
+      motion.pitch = wrapAngle(motion.rawPitch - lv.pitch) * (Math.abs(lv.pitch) > 90 ? -1 : 1);
       var lin = e.acceleration;
       if (lin && lin.x !== null) {
         var lx = lin.x * Math.cos(r) + lin.y * Math.sin(r);
@@ -707,6 +720,8 @@
     if (S.view === 'car') {
       setText('driveState', brake > 0.06 ? 'BRAKING' : (sp < 1 ? 'PARKED' : ((gas || 0) > 45 ? 'ACCELERATING' : 'CRUISING')));
       setText('sceneCoolant', has('coolant') ? Math.round(live.coolant) + ' °C' : '— °C');
+      $('miniRoll').classList.toggle('hidden', !S.tilt);
+      $('miniPitch').classList.toggle('hidden', !S.tilt);
       setText('sceneRoll', (motion.roll >= 0 ? 'R ' : 'L ') + Math.abs(motion.roll).toFixed(1) + '°');
       setText('scenePitch', (motion.pitch >= 0 ? 'UP ' : 'DN ') + Math.abs(motion.pitch).toFixed(1) + '°');
       var gLong = demo.on ? (brake > 0.05 ? -0.35 * brake : 0.12 * ((gas || 0) / 55)) : motion.gLong;
@@ -716,7 +731,7 @@
       if (window.Car3D && window.Car3D.started()) {
         window.Car3D.update({
           speed: S.dog ? shown.speed : Math.max(shown.speed, 0), brake: brake, gas: gas || 0,
-          roll: motion.roll, pitch: motion.pitch, gLat: motion.gLat,
+          roll: S.tilt ? motion.roll : 0, pitch: S.tilt ? motion.pitch : 0, gLat: motion.gLat,
           mode: currentMode, accent: S.accent, body: S.body, bg: P.bg, dog: S.dog
         });
       }
@@ -802,6 +817,7 @@
     $('setTheme').value = S.theme;
     $('set3d').checked = S.show3d;
     $('setDog').checked = S.dog;
+    $('setTilt').checked = S.tilt !== false;
     $('setCarName').value = S.carName;
     $('setCarSub').value = S.carSub;
     $('setOilInterval').value = S.oilInterval;
@@ -830,6 +846,7 @@
     S.theme = $('setTheme').value;
     S.show3d = $('set3d').checked;
     S.dog = $('setDog').checked;
+    S.tilt = $('setTilt').checked;
     S.carName = $('setCarName').value.trim() || DEFAULTS.carName;
     S.carSub = $('setCarSub').value.trim();
     var iv = parseInt($('setOilInterval').value, 10) || 5000;
